@@ -4,18 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>北京市丰台区建华学校 · 3D 实景校园漫游</title>
+  <link rel="icon" id="site-favicon" type="image/webp" href="" />
   <style>
     :root {
-      --glass: rgba(14, 17, 22, 0.58);
-      --glass-strong: rgba(14, 17, 22, 0.78);
-      --glass-hover: rgba(255, 255, 255, 0.11);
-      --border: rgba(255, 255, 255, 0.14);
-      --border-strong: rgba(255, 255, 255, 0.22);
-      --gold: #e6c88a;
-      --gold-soft: rgba(230, 200, 138, 0.18);
-      --text: rgba(255, 255, 255, 0.94);
-      --muted: rgba(255, 255, 255, 0.56);
-      --shadow: 0 12px 40px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      --navy: #133461;
+      --navy-deep: #0b1e3b;
+      --glass: rgba(19, 52, 97, 0.72);
+      --glass-strong: rgba(15, 42, 80, 0.88);
+      --glass-hover: rgba(255, 255, 255, 0.14);
+      --border: rgba(219, 234, 254, 0.24);
+      --border-strong: rgba(219, 234, 254, 0.42);
+      --accent: #93c5fd;
+      --accent-soft: rgba(147, 197, 253, 0.22);
+      --text: rgba(255, 255, 255, 0.96);
+      --muted: rgba(219, 234, 254, 0.72);
+      --shadow: 0 12px 36px rgba(7, 20, 42, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18);
       --radius-pill: 999px;
       --radius-card: 18px;
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -24,7 +27,7 @@
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body {
       width: 100%; height: 100%; overflow: hidden;
-      background: #0b0e14; color: var(--text);
+      background: var(--navy-deep); color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
       -webkit-font-smoothing: antialiased;
     }
@@ -32,11 +35,11 @@
     #canvas-wrap { position: fixed; inset: 0; }
     canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 
-    /* Shared Glass Surface */
+    /* Jianhua Navy Frosted Glass */
     .glass {
       background: var(--glass);
-      backdrop-filter: blur(22px) saturate(160%);
-      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      backdrop-filter: blur(22px) saturate(165%);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
       border: 1px solid var(--border);
       box-shadow: var(--shadow);
     }
@@ -48,19 +51,21 @@
       pointer-events: none;
     }
 
-    /* Brand Pill */
+    /* Brand Pill with Official Crest */
     .brand {
       justify-self: start; pointer-events: auto;
       display: inline-flex; align-items: center; gap: 11px;
-      padding: 8px 16px 8px 12px; border-radius: var(--radius-pill);
+      padding: 6px 16px 6px 7px; border-radius: var(--radius-pill);
     }
     .brand-mark {
-      width: 30px; height: 30px; border-radius: 50%;
-      background: linear-gradient(135deg, rgba(230, 200, 138, 0.28), rgba(230, 200, 138, 0.06));
-      border: 1px solid rgba(230, 200, 138, 0.42);
+      width: 36px; height: 36px; border-radius: 50%;
+      background: #ffffff;
+      border: 1.5px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 2px 10px rgba(7, 20, 42, 0.32);
       display: flex; align-items: center; justify-content: center;
-      color: var(--gold); flex-shrink: 0;
+      overflow: hidden; flex-shrink: 0;
     }
+    .brand-mark img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
     .brand-title { font-size: 13.5px; font-weight: 600; letter-spacing: 0.4px; color: var(--text); }
     .brand-sub { font-size: 9.5px; letter-spacing: 1.4px; color: var(--muted); text-transform: uppercase; margin-top: 2px; }
@@ -80,8 +85,8 @@
     .seg-btn svg { width: 15px; height: 15px; opacity: 0.85; }
     .seg-btn:hover { color: var(--text); }
     .seg-btn.active {
-      background: rgba(255, 255, 255, 0.94); color: #0e1116;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.24);
+      background: #ffffff; color: var(--navy);
+      box-shadow: 0 4px 16px rgba(7, 20, 42, 0.28);
       font-weight: 600;
     }
     .seg-btn.active svg { opacity: 1; }
@@ -98,12 +103,13 @@
       transition: all 0.2s var(--ease);
     }
     .icon-btn:hover { background: var(--glass-strong); border-color: var(--border-strong); transform: translateY(-1px); }
-    .icon-btn.active { background: rgba(255, 255, 255, 0.92); color: #0e1116; border-color: transparent; }
+    .icon-btn.active { background: #ffffff; color: var(--navy); border-color: transparent; }
     .icon-btn svg { width: 17px; height: 17px; }
 
     /* Popover Cards (Lighting & Help) */
     .popover {
       position: fixed; top: 70px; right: 20px; z-index: 25; width: 288px;
+      background: var(--glass-strong);
       border-radius: var(--radius-card); padding: 18px;
       display: flex; flex-direction: column; gap: 16px;
       opacity: 0; transform: translateY(-8px) scale(0.98);
@@ -119,16 +125,16 @@
       width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
       transition: background 0.15s, color 0.15s;
     }
-    .pop-close:hover { background: rgba(255,255,255,0.1); color: var(--text); }
+    .pop-close:hover { background: rgba(255,255,255,0.14); color: var(--text); }
 
     .time-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
     .chip-btn {
-      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(219, 234, 254, 0.18);
       color: var(--muted); border-radius: 10px; padding: 7px 6px;
       font-size: 11.5px; font-weight: 500; cursor: pointer; transition: all 0.18s var(--ease);
     }
-    .chip-btn:hover { background: rgba(255, 255, 255, 0.12); color: var(--text); }
-    .chip-btn.active { background: var(--gold-soft); border-color: rgba(230, 200, 138, 0.5); color: var(--gold); }
+    .chip-btn:hover { background: rgba(255, 255, 255, 0.16); color: var(--text); }
+    .chip-btn.active { background: #ffffff; border-color: #ffffff; color: var(--navy); font-weight: 600; }
 
     .control-row { display: flex; flex-direction: column; gap: 8px; }
     .control-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
@@ -137,40 +143,40 @@
     /* Custom Hairline Range Slider */
     input[type="range"] {
       -webkit-appearance: none; appearance: none; width: 100%; height: 4px;
-      background: rgba(255, 255, 255, 0.16); border-radius: 999px; outline: none; cursor: pointer;
+      background: rgba(219, 234, 254, 0.24); border-radius: 999px; outline: none; cursor: pointer;
     }
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none; appearance: none; width: 15px; height: 15px; border-radius: 50%;
-      background: #ffffff; border: 2px solid rgba(14, 17, 22, 0.25);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); transition: transform 0.15s;
+      background: #ffffff; border: 2px solid var(--navy);
+      box-shadow: 0 2px 8px rgba(7, 20, 42, 0.35); transition: transform 0.15s;
     }
     input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.14); }
     input[type="range"]::-moz-range-thumb {
-      width: 15px; height: 15px; border-radius: 50%; background: #ffffff; border: none;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      width: 15px; height: 15px; border-radius: 50%; background: #ffffff; border: 2px solid var(--navy);
+      box-shadow: 0 2px 8px rgba(7, 20, 42, 0.35);
     }
 
     /* Toggle Switch */
     .switch-row { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--text); }
     .switch {
-      position: relative; width: 40px; height: 22px; background: rgba(255,255,255,0.16);
+      position: relative; width: 40px; height: 22px; background: rgba(219, 234, 254, 0.24);
       border-radius: 999px; cursor: pointer; transition: background 0.2s; border: none; padding: 0;
     }
     .switch::after {
       content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
-      border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(7, 20, 42, 0.35);
       transition: transform 0.22s var(--ease);
     }
-    .switch.on { background: var(--gold); }
+    .switch.on { background: #60a5fa; }
     .switch.on::after { transform: translateX(18px); }
 
     /* Help List */
     .help-group { display: flex; flex-direction: column; gap: 7px; }
-    .help-label { font-size: 10.5px; letter-spacing: 0.8px; color: var(--gold); text-transform: uppercase; font-weight: 600; }
+    .help-label { font-size: 10.5px; letter-spacing: 0.8px; color: var(--accent); text-transform: uppercase; font-weight: 600; }
     .help-item { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
     .kbd {
-      font-size: 11px; color: var(--text); background: rgba(255,255,255,0.09);
-      border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 2px 7px;
+      font-size: 11px; color: var(--text); background: rgba(255,255,255,0.11);
+      border: 1px solid rgba(219, 234, 254, 0.22); border-radius: 6px; padding: 2px 7px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
@@ -178,7 +184,7 @@
     .dock-wrap {
       position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 20;
       display: flex; flex-direction: column; align-items: center; gap: 8px;
-      max-width: calc(100vw - 32px); pointer-events: none;
+      max-width: calc(100vw - 24px); pointer-events: none;
     }
     .dock {
       pointer-events: auto;
@@ -191,19 +197,19 @@
     .dock.hidden-dock { opacity: 0; transform: translateY(18px); pointer-events: none; }
 
     .spot-btn {
-      appearance: none; border: none; background: transparent; color: rgba(255, 255, 255, 0.76);
+      appearance: none; border: none; background: transparent; color: rgba(235, 244, 255, 0.82);
       padding: 8px 15px; border-radius: var(--radius-pill);
       font-size: 12.5px; font-weight: 500; letter-spacing: 0.2px;
       cursor: pointer; white-space: nowrap; transition: all 0.2s var(--ease);
     }
     .spot-btn:hover { background: var(--glass-hover); color: #fff; }
     .spot-btn.active {
-      background: var(--gold-soft); color: var(--gold);
-      box-shadow: inset 0 0 0 1px rgba(230, 200, 138, 0.42);
+      background: #ffffff; color: var(--navy);
+      box-shadow: 0 4px 14px rgba(7, 20, 42, 0.28);
       font-weight: 600;
     }
 
-    /* Minimal Toast for Walk Mode */
+    /* Auto-fading Toast */
     .toast {
       position: fixed; top: 76px; left: 50%; transform: translateX(-50%) translateY(-8px); z-index: 22;
       padding: 8px 16px; border-radius: var(--radius-pill);
@@ -217,8 +223,8 @@
     #crosshair {
       position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
       width: 6px; height: 6px; border-radius: 50%;
-      background: rgba(255, 255, 255, 0.72);
-      box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.18);
+      background: rgba(255, 255, 255, 0.76);
+      box-shadow: 0 0 0 3px rgba(19, 52, 97, 0.35);
       pointer-events: none; z-index: 15; display: none;
     }
 
@@ -235,13 +241,13 @@
       touch-action: none; transition: transform 0.12s, background 0.12s;
     }
     .pad-btn svg { width: 16px; height: 16px; }
-    .pad-btn:active { background: rgba(255, 255, 255, 0.9); color: #0e1116; transform: scale(0.93); }
+    .pad-btn:active { background: #ffffff; color: var(--navy); transform: scale(0.93); }
 
-    /* Minimal Architectural Splash Screen */
+    /* Jianhua Navy Splash Screen */
     #overlay {
       position: fixed; inset: 0; z-index: 50;
       display: flex; align-items: center; justify-content: center;
-      background: radial-gradient(ellipse at 50% 42%, #172030 0%, #0b0e14 74%);
+      background: radial-gradient(ellipse at 50% 40%, #1c4782 0%, #133461 48%, #0a1c38 100%);
       transition: opacity 0.55s var(--ease), visibility 0.55s;
       padding: 24px;
     }
@@ -251,21 +257,23 @@
       display: flex; flex-direction: column; align-items: center; gap: 14px;
     }
     .splash-emblem {
-      width: 52px; height: 52px; border-radius: 50%;
-      background: linear-gradient(145deg, rgba(230, 200, 138, 0.22), rgba(230, 200, 138, 0.04));
-      border: 1px solid rgba(230, 200, 138, 0.4);
+      width: 96px; height: 96px; border-radius: 50%;
+      background: #ffffff;
+      border: 2.5px solid rgba(255, 255, 255, 0.94);
+      box-shadow: 0 14px 40px rgba(5, 14, 30, 0.45), 0 0 0 8px rgba(255, 255, 255, 0.08);
       display: flex; align-items: center; justify-content: center;
-      color: var(--gold); margin-bottom: 4px;
+      overflow: hidden; margin-bottom: 6px;
     }
-    .splash h2 { font-size: 19px; font-weight: 600; letter-spacing: 1px; color: var(--text); }
+    .splash-emblem img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .splash h2 { font-size: 19px; font-weight: 600; letter-spacing: 1.2px; color: #ffffff; }
     .splash-sub { font-size: 11px; letter-spacing: 2.2px; color: var(--muted); text-transform: uppercase; margin-top: -8px; }
     .progress-track {
-      width: 220px; height: 2px; background: rgba(255, 255, 255, 0.12);
+      width: 220px; height: 2px; background: rgba(255, 255, 255, 0.18);
       border-radius: 999px; overflow: hidden; margin-top: 8px;
     }
     .progress-fill {
       height: 100%; width: 0%;
-      background: linear-gradient(90deg, rgba(230, 200, 138, 0.5), var(--gold));
+      background: linear-gradient(90deg, rgba(147, 197, 253, 0.72), #ffffff);
       transition: width 0.25s var(--ease);
     }
     .splash-status { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 18px; }
@@ -273,7 +281,7 @@
     @media (max-width: 820px) {
       .topbar { top: 12px; left: 12px; right: 12px; grid-template-columns: auto 1fr auto; }
       .brand-sub { display: none; }
-      .brand { padding: 6px 12px 6px 8px; }
+      .brand { padding: 4px 12px 4px 5px; }
       .brand-title { font-size: 12.5px; }
       .seg-btn { padding: 7px 12px; font-size: 12px; }
       .icon-btn { width: 36px; height: 36px; }
@@ -283,8 +291,16 @@
       #dpad { bottom: 72px; right: 14px; }
     }
     @media (max-width: 560px) {
+      .topbar { top: 10px; left: 10px; right: 10px; gap: 6px; }
       .brand-text { display: none; }
-      .brand { padding: 5px; }
+      .brand { padding: 3px; }
+      .brand-mark { width: 34px; height: 34px; }
+      .seg-btn { padding: 6px 10px; font-size: 11.5px; gap: 5px; }
+      .seg-btn svg { width: 13px; height: 13px; }
+      .actions { gap: 6px; }
+      .icon-btn { width: 34px; height: 34px; }
+      .icon-btn svg { width: 15px; height: 15px; }
+      #btn-fullscreen { display: none; }
     }
   </style>
   <script type="importmap">
@@ -303,11 +319,8 @@
   <!-- Top Navigation -->
   <header class="topbar">
     <div class="brand glass">
-      <div class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M2 6.5C2 5.4 2.9 4.5 4 4.5h5a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2.5H4a2 2 0 0 1-2-2v-8.5z"/>
-          <path d="M22 6.5c0-1.1-.9-2-2-2h-5a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2.5H20a2 2 0 0 0 2-2v-8.5z"/>
-        </svg>
+      <div class="brand-mark">
+        <img id="brand-crest-img" alt="北京市丰台区建华学校校徽" />
       </div>
       <div class="brand-text">
         <span class="brand-title">北京市丰台区建华学校</span>
@@ -435,14 +448,11 @@
     </button>
   </div>
 
-  <!-- Architectural Loading Splash -->
+  <!-- Jianhua Navy Loading Splash -->
   <div id="overlay">
     <div class="splash">
-      <div class="splash-emblem" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M2 6.5C2 5.4 2.9 4.5 4 4.5h5a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2.5H4a2 2 0 0 1-2-2v-8.5z"/>
-          <path d="M22 6.5c0-1.1-.9-2-2-2h-5a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2.5H20a2 2 0 0 0 2-2v-8.5z"/>
-        </svg>
+      <div class="splash-emblem">
+        <img id="splash-crest-img" alt="北京市丰台区建华学校校徽" src="data:image/webp;base64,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" />
       </div>
       <h2>北京市丰台区建华学校</h2>
       <div class="splash-sub">1:1 Real-Scale 3D Campus</div>
@@ -450,6 +460,18 @@
       <div class="splash-status" id="ov-status">正在载入实景校园...</div>
     </div>
   </div>
+
+  <script>
+    (function () {
+      var s = document.getElementById('splash-crest-img');
+      if (s && s.src) {
+        var b = document.getElementById('brand-crest-img');
+        if (b) b.src = s.src;
+        var f = document.getElementById('site-favicon');
+        if (f) f.href = s.src;
+      }
+    })();
+  </script>
 
   <script type="module">
     import * as THREE from 'three';
