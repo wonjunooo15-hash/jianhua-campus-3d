@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>北京建华实验学校 · 1:1 GIS 3D 校园漫游器</title>
+  <style>
+    :root {
+      --bg: rgba(15, 20, 28, 0.78);
+      --border: rgba(255, 255, 255, 0.14);
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #0f172a; color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    #canvas-wrap { position: fixed; inset: 0; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    .topbar {
+      position: fixed; top: 14px; left: 14px; right: 14px; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      pointer-events: none;
+    }
+    .brand, .mode-switch {
+      pointer-events: auto;
+      background: var(--bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 12px; padding: 8px 14px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .brand h1 { font-size: 14px; font-weight: 600; letter-spacing: 0.2px; }
+    .brand .tag { font-size: 11px; color: var(--accent); background: rgba(56, 189, 248, 0.14); padding: 2px 7px; border-radius: 999px; }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.08); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 11px; font-size: 12px; cursor: pointer; transition: 0.15s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.16); }
+    .btn.active { background: var(--accent); color: #0b1220; border-color: var(--accent); font-weight: 600; }
+    .btn.walk.active { background: var(--accent-2); color: #052e16; border-color: var(--accent-2); }
+
+    .panel {
+      position: fixed; top: 68px; left: 14px; z-index: 20; width: 268px; max-height: calc(100vh - 90px);
+      overflow-y: auto; background: var(--bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 14px; padding: 12px;
+      display: flex; flex-direction: column; gap: 12px;
+      transition: transform 0.2s ease;
+    }
+    .panel.collapsed { transform: translateX(-290px); }
+    .section-title { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .grid-1 { display: flex; flex-direction: column; gap: 6px; }
+
+    .slider-row { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+    .slider-head { display: flex; justify-content: space-between; color: var(--muted); }
+    .slider-head strong { color: var(--text); font-weight: 500; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+    .stats {
+      font-size: 11px; color: var(--muted); line-height: 1.6;
+      background: rgba(0, 0, 0, 0.24); border-radius: 8px; padding: 8px 10px;
+    }
+    .stats b { color: var(--text); font-weight: 500; }
+    .stats .ok { color: #4ade80; }
+    .stats .warn { color: #fbbf24; }
+
+    .toggle-panel-btn {
+      position: fixed; bottom: 16px; left: 14px; z-index: 25;
+      background: var(--bg); backdrop-filter: blur(10px); border: 1px solid var(--border);
+      color: var(--text); border-radius: 10px; padding: 7px 12px; font-size: 12px; cursor: pointer;
+    }
+
+    .hint {
+      position: fixed; bottom: 16px; right: 14px; z-index: 20;
+      background: var(--bg); backdrop-filter: blur(10px); border: 1px solid var(--border);
+      border-radius: 10px; padding: 7px 12px; font-size: 11px; color: var(--muted);
+      max-width: 440px;
+    }
+    .hint b { color: var(--text); }
+
+    #overlay {
+      position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle at center, rgba(15, 23, 42, 0.84), rgba(2, 6, 23, 0.94));
+      padding: 20px;
+    }
+    #overlay.hidden { display: none; }
+    .card {
+      width: 100%; max-width: 440px; background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--border); border-radius: 16px; padding: 24px; text-align: center;
+    }
+    .card h2 { font-size: 18px; margin-bottom: 8px; }
+    .card p { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 16px; }
+    .progress-bar { width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.2s; }
+    .drop-zone {
+      border: 1.5px dashed rgba(56, 189, 248, 0.5); border-radius: 12px; padding: 18px;
+      background: rgba(56, 189, 248, 0.06); cursor: pointer; transition: 0.15s;
+    }
+    .drop-zone:hover, .drop-zone.dragover { background: rgba(56, 189, 248, 0.14); border-color: var(--accent); }
+    .drop-zone input { display: none; }
+
+    #crosshair {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.75);
+      pointer-events: none; z-index: 15; display: none;
+    }
+
+    @media (max-width: 720px) {
+      .panel { width: 240px; top: 62px; }
+      .brand .tag { display: none; }
+      .hint { display: none; }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+  <div id="crosshair"></div>
+
+  <div class="topbar">
+    <div class="brand">
+      <h1>建华实验学校 3D 校园</h1>
+      <span class="tag" id="model-badge">加载中...</span>
+    </div>
+    <div class="mode-switch">
+      <button class="btn active" id="btn-orbit">无人机自由飞</button>
+      <button class="btn walk" id="btn-walk">校园散步 (1.65m)</button>
+      <label class="btn" style="cursor:pointer;">
+        加载本地 GLB
+        <input type="file" id="file-top" accept=".glb,.gltf" style="display:none" />
+      </label>
+    </div>
+  </div>
+
+  <aside class="panel" id="panel">
+    <div>
+      <div class="section-title">第一人称散步起点 (1.65m 人眼高度)</div>
+      <div class="grid-1">
+        <button class="btn walk" data-walk="playground">🚶 操场跑道 · 望校训墙</button>
+        <button class="btn walk" data-walk="east_lawn">🚶 东院草坪 · I ♥ JHFS 雕塑</button>
+        <button class="btn walk" data-walk="park">🚶 绿源公园 · 林荫望教学楼</button>
+        <button class="btn walk" data-walk="east_nb">🚶 东墙外小区 · 庭院步行</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">6 个标准验收机位 (一键瞬移)</div>
+      <div class="grid-2">
+        <button class="btn" data-cam="cam1">Cam 1 西南航拍</button>
+        <button class="btn" data-cam="cam2">Cam 2 500m全景</button>
+        <button class="btn" data-cam="cam3">Cam 3 操场校训</button>
+        <button class="btn" data-cam="cam4">Cam 4 北院公园</button>
+        <button class="btn" data-cam="cam5">Cam 5 东院草坪</button>
+        <button class="btn" data-cam="cam6">Cam 6 东墙小区</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">光照与大气环境</div>
+      <div class="grid-1">
+        <div class="slider-row">
+          <div class="slider-head"><span>太阳时间</span><strong id="sun-val">15:30</strong></div>
+          <input type="range" id="sun-slider" min="7" max="18" step="0.25" value="15.5" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>画面曝光</span><strong id="exp-val">1.05</strong></div>
+          <input type="range" id="exp-slider" min="0.5" max="1.8" step="0.05" value="1.05" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>远景薄雾</span><strong id="fog-val">开启</strong></div>
+          <input type="range" id="fog-slider" min="0" max="1" step="1" value="1" />
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">GLB 模型实时体检</div>
+      <div class="stats" id="stats-box">等待加载模型...</div>
+    </div>
+  </aside>
+
+  <button class="toggle-panel-btn" id="toggle-panel">收起面板</button>
+
+  <div class="hint" id="hint-bar">
+    <b>无人机模式：</b>左键旋转 · 右键平移 · 滚轮缩放 · <b>WASD</b> 飞行 &nbsp;|&nbsp; <b>散步模式：</b>WASD 行走 · Shift 慢跑 · 拖动鼠标环顾
+  </div>
+
+  <div id="overlay">
+    <div class="card">
+      <h2 id="ov-title">正在加载建华校园 3D 模型...</h2>
+      <p id="ov-desc">首次加载约 10–14 MB，加载完成后即可 360° 自由飞行或在校园里步行漫游。</p>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+      <label class="drop-zone" id="drop-zone">
+        <div style="font-size:13px;font-weight:600;margin-bottom:4px;">或直接拖入本地 .glb 文件预览</div>
+        <div style="font-size:11px;color:var(--muted);">支持 Draco 压缩的 Jianhua_Campus_GIS_Master_v4_*.glb</div>
+        <input type="file" id="file-drop" accept=".glb,.gltf" />
+      </label>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+
+    const b2g = (x, y, z) => new THREE.Vector3(x, z, -y);
+
+    const CAM_PRESETS = {
+      cam1: { pos: b2g(-266, -158, 94), target: b2g(-118, 0, 8) },
+      cam2: { pos: b2g(-250, -250, 225), target: b2g(15, 20, 10) },
+      cam3: { pos: b2g(-162, -4, 14.5), target: b2g(-114, 44, 5.5) },
+      cam4: { pos: b2g(-174, 18, 22), target: b2g(-116, 96, 4) },
+      cam5: { pos: b2g(-54, 32, 16.5), target: b2g(-4, 34, 3) },
+      cam6: { pos: b2g(-18, 24, 20), target: b2g(76, 14, 13) },
+    };
+
+    const WALK_PRESETS = {
+      playground: { pos: b2g(-145, -18, 1.65), look: b2g(-114, 44, 5.0) },
+      east_lawn:  { pos: b2g(-34, 24, 1.65),   look: b2g(-7.5, 22.8, 1.8) },
+      park:       { pos: b2g(-128, 108, 1.65), look: b2g(-115, 45, 7.0) },
+      east_nb:    { pos: b2g(35, 16, 1.65),    look: b2g(76, 14, 6.0) },
+    };
+
+    const container = document.getElementById('canvas-wrap');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xcbdcf0);
+    const defaultFog = new THREE.FogExp2(0xd5e2f0, 0.00055);
+    scene.fog = defaultFog;
+
+    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.25, 4500);
+    camera.position.copy(CAM_PRESETS.cam1.pos);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI * 0.495;
+    controls.minDistance = 2;
+    controls.maxDistance = 1600;
+    controls.target.copy(CAM_PRESETS.cam1.target);
+    controls.update();
+
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x7c7568, 0.72);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff5e4, 2.35);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 10;
+    sunLight.shadow.camera.far = 900;
+    const d = 260;
+    sunLight.shadow.camera.left = -d;
+    sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d;
+    sunLight.shadow.camera.bottom = -d;
+    sunLight.shadow.bias = -0.0004;
+    sunLight.target.position.set(-70, 0, -25);
+    scene.add(sunLight);
+    scene.add(sunLight.target);
+
+    function updateSun(hour) {
+      const hh = Math.floor(hour);
+      const mm = Math.round((hour - hh) * 60);
+      document.getElementById('sun-val').textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+      const t = (hour - 6) / 12;
+      const elev = Math.sin(t * Math.PI) * 58 + 8;
+      const azim = (t - 0.5) * 165 + 180;
+      const phi = THREE.MathUtils.degToRad(90 - elev);
+      const theta = THREE.MathUtils.degToRad(azim);
+      const r = 380;
+      sunLight.position.set(
+        -70 + r * Math.sin(phi) * Math.sin(theta),
+        r * Math.cos(phi),
+        -25 + r * Math.sin(phi) * Math.cos(theta)
+      );
+      const warmth = Math.max(0, 1 - Math.sin(t * Math.PI));
+      sunLight.color.setHSL(0.09, 0.35 + warmth * 0.45, 0.94 - warmth * 0.14);
+      sunLight.intensity = 1.6 + Math.sin(t * Math.PI) * 1.1;
+      scene.background.setHSL(0.58, 0.42 - warmth * 0.15, 0.82 - warmth * 0.16);
+      if (scene.fog) scene.fog.color.copy(scene.background);
+    }
+    updateSun(15.5);
+
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/libs/draco/');
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.setDRACOLoader(dracoLoader);
+
+    let currentRoot = null;
+    const overlay = document.getElementById('overlay');
+    const progressFill = document.getElementById('progress-fill');
+    const statsBox = document.getElementById('stats-box');
+    const badge = document.getElementById('model-badge');
+
+    function analyzeModel(root, label) {
+      let meshes = 0, tris = 0;
+      const mats = new Set();
+      const texMats = new Set();
+      let whiteFlat = 0;
+
+      root.traverse((obj) => {
+        if (obj.isMesh) {
+          meshes++;
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+          const geom = obj.geometry;
+          if (geom) {
+            tris += geom.index ? geom.index.count / 3 : geom.attributes.position.count / 3;
+          }
+          const mlist = Array.isArray(obj.material) ? obj.material : [obj.material];
+          for (const m of mlist) {
+            if (!m || mats.has(m)) continue;
+            mats.add(m);
+            if (m.map) {
+              texMats.add(m);
+            } else if (m.color && m.color.r > 0.98 && m.color.g > 0.98 && m.color.b > 0.98) {
+              whiteFlat++;
+            }
+          }
+        }
+      });
+
+      const texOk = texMats.size >= 20;
+      badge.textContent = label;
+      statsBox.innerHTML =
+        `网格数：<b>${meshes.toLocaleString()}</b> &nbsp;|&nbsp; 三角面：<b>${Math.round(tris).toLocaleString()}</b><br/>` +
+        `材质总数：<b>${mats.size}</b> &nbsp;|&nbsp; 带贴图材质：<b class="${texOk ? 'ok' : 'warn'}">${texMats.size}</b><br/>` +
+        `纯白无贴图材质：<b class="${whiteFlat === 0 ? 'ok' : 'warn'}">${whiteFlat}</b>` +
+        (texOk ? '' : '<br/><span class="warn">提示：建筑贴图较少，建议升级到 v4.2 GLB</span>');
+    }
+
+    function mountGltf(gltf, label) {
+      if (currentRoot) scene.remove(currentRoot);
+      currentRoot = gltf.scene;
+      scene.add(currentRoot);
+      analyzeModel(currentRoot, label);
+      overlay.classList.add('hidden');
+    }
+
+    function loadModelUrl(url, label = '在线校园模型') {
+      overlay.classList.remove('hidden');
+      document.getElementById('ov-title').textContent = '正在加载建华校园 3D 模型...';
+      document.getElementById('ov-desc').textContent = `数据源：${url}`;
+      progressFill.style.width = '5%';
+
+      gltfLoader.load(
+        url,
+        (gltf) => {
+          progressFill.style.width = '100%';
+          mountGltf(gltf, label);
+        },
+        (xhr) => {
+          if (xhr.total > 0) {
+            const pct = Math.min(99, Math.round((xhr.loaded / xhr.total) * 100));
+            progressFill.style.width = pct + '%';
+            document.getElementById('ov-title').textContent = `加载中 ${pct}%`;
+          }
+        },
+        () => {
+          progressFill.style.width = '0%';
+          document.getElementById('ov-title').textContent = '等待 v4.2 校园模型上线';
+          document.getElementById('ov-desc').textContent = '模型上传后刷新即可直接逛校园；你现在也可以把本地 .glb 拖进下方虚线框先预览。';
+          badge.textContent = '等待模型上线';
+        }
+      );
+    }
+
+    function loadLocalFile(file) {
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      loadModelUrl(url, file.name.replace(/\.glb$/i, ''));
+    }
+
+    let mode = 'orbit';
+    let yaw = 0, pitch = 0;
+    let isDraggingWalk = false;
+    let lastX = 0, lastY = 0;
+    const keys = {};
+
+    const btnOrbit = document.getElementById('btn-orbit');
+    const btnWalk = document.getElementById('btn-walk');
+    const crosshair = document.getElementById('crosshair');
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      btnOrbit.classList.toggle('active', mode === 'orbit');
+      btnWalk.classList.toggle('active', mode === 'walk');
+      controls.enabled = (mode === 'orbit');
+      crosshair.style.display = (mode === 'walk') ? 'block' : 'none';
+      if (mode === 'walk') {
+        camera.position.y = 1.65;
+        const euler = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
+        yaw = euler.y;
+        pitch = Math.max(-1.2, Math.min(1.2, euler.x));
+      } else {
+        const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+        controls.target.copy(camera.position).addScaledVector(dir, 30);
+        controls.update();
+      }
+    }
+
+    btnOrbit.addEventListener('click', () => setMode('orbit'));
+    btnWalk.addEventListener('click', () => {
+      if (mode !== 'walk') {
+        const p = WALK_PRESETS.playground;
+        camera.position.copy(p.pos);
+        camera.lookAt(p.look);
+        setMode('walk');
+      }
+    });
+
+    document.querySelectorAll('[data-cam]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const preset = CAM_PRESETS[el.dataset.cam];
+        setMode('orbit');
+        camera.position.copy(preset.pos);
+        controls.target.copy(preset.target);
+        controls.update();
+      });
+    });
+
+    document.querySelectorAll('[data-walk]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const preset = WALK_PRESETS[el.dataset.walk];
+        camera.position.copy(preset.pos);
+        camera.lookAt(preset.look);
+        setMode('walk');
+      });
+    });
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (mode === 'walk') {
+        isDraggingWalk = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+      }
+    });
+    window.addEventListener('pointerup', () => { isDraggingWalk = false; });
+    window.addEventListener('pointermove', (e) => {
+      if (mode === 'walk' && isDraggingWalk) {
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        yaw -= dx * 0.0032;
+        pitch = Math.max(-1.15, Math.min(1.15, pitch - dy * 0.0028));
+        camera.quaternion.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
+      }
+    });
+
+    window.addEventListener('keydown', (e) => { keys[e.code] = true; });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    document.getElementById('sun-slider').addEventListener('input', (e) => updateSun(parseFloat(e.target.value)));
+    document.getElementById('exp-slider').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      renderer.toneMappingExposure = v;
+      document.getElementById('exp-val').textContent = v.toFixed(2);
+    });
+    document.getElementById('fog-slider').addEventListener('input', (e) => {
+      const on = e.target.value === '1';
+      scene.fog = on ? defaultFog : null;
+      document.getElementById('fog-val').textContent = on ? '开启' : '关闭';
+    });
+
+    const panel = document.getElementById('panel');
+    const toggleBtn = document.getElementById('toggle-panel');
+    toggleBtn.addEventListener('click', () => {
+      panel.classList.toggle('collapsed');
+      toggleBtn.textContent = panel.classList.contains('collapsed') ? '展开控制面板' : '收起面板';
+    });
+
+    const dropZone = document.getElementById('drop-zone');
+    ['dragenter', 'dragover'].forEach((ev) => window.addEventListener(ev, (e) => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    }));
+    ['dragleave', 'drop'].forEach((ev) => window.addEventListener(ev, (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+    }));
+    window.addEventListener('drop', (e) => {
+      const f = e.dataTransfer?.files?.[0];
+      if (f && /\.(glb|gltf)$/i.test(f.name)) loadLocalFile(f);
+    });
+    document.getElementById('file-drop').addEventListener('change', (e) => loadLocalFile(e.target.files[0]));
+    document.getElementById('file-top').addEventListener('change', (e) => loadLocalFile(e.target.files[0]));
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    const fwd = new THREE.Vector3();
+    const right = new THREE.Vector3();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      if (mode === 'walk') {
+        const speed = (keys['ShiftLeft'] || keys['ShiftRight']) ? 11.0 : 4.8;
+        fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw)).normalize();
+        right.set(Math.cos(yaw), 0, -Math.sin(yaw)).normalize();
+        if (keys['KeyW'] || keys['ArrowUp'])    camera.position.addScaledVector(fwd, speed * dt);
+        if (keys['KeyS'] || keys['ArrowDown'])  camera.position.addScaledVector(fwd, -speed * dt);
+        if (keys['KeyD'] || keys['ArrowRight']) camera.position.addScaledVector(right, speed * dt);
+        if (keys['KeyA'] || keys['ArrowLeft'])  camera.position.addScaledVector(right, -speed * dt);
+        camera.position.y = 1.65;
+      } else {
+        const flySpeed = (keys['ShiftLeft'] || keys['ShiftRight']) ? 90.0 : 35.0;
+        camera.getWorldDirection(fwd);
+        right.crossVectors(fwd, camera.up).normalize();
+        const move = new THREE.Vector3();
+        if (keys['KeyW']) move.addScaledVector(fwd, flySpeed * dt);
+        if (keys['KeyS']) move.addScaledVector(fwd, -flySpeed * dt);
+        if (keys['KeyD']) move.addScaledVector(right, flySpeed * dt);
+        if (keys['KeyA']) move.addScaledVector(right, -flySpeed * dt);
+        if (keys['KeyE']) move.y += flySpeed * dt;
+        if (keys['KeyQ']) move.y -= flySpeed * dt;
+        if (move.lengthSq() > 0) {
+          camera.position.add(move);
+          controls.target.add(move);
+        }
+        controls.update();
+      }
+
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    const params = new URLSearchParams(window.location.search);
+    const modelUrl = params.get('model') || './jianhua_campus.glb';
+    loadModelUrl(modelUrl, params.get('model') ? '自定义模型' : '建华校园 GIS Master');
+  </script>
+</body>
+</html>
