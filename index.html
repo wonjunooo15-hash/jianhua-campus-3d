@@ -3,128 +3,288 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>北京建华实验学校 · 1:1 GIS 3D 校园漫游器</title>
+  <title>北京市丰台区建华学校 · 3D 实景校园漫游</title>
   <style>
     :root {
-      --bg: rgba(15, 20, 28, 0.78);
+      --glass: rgba(14, 17, 22, 0.58);
+      --glass-strong: rgba(14, 17, 22, 0.78);
+      --glass-hover: rgba(255, 255, 255, 0.11);
       --border: rgba(255, 255, 255, 0.14);
-      --accent: #38bdf8;
-      --accent-2: #22c55e;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
+      --border-strong: rgba(255, 255, 255, 0.22);
+      --gold: #e6c88a;
+      --gold-soft: rgba(230, 200, 138, 0.18);
+      --text: rgba(255, 255, 255, 0.94);
+      --muted: rgba(255, 255, 255, 0.56);
+      --shadow: 0 12px 40px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      --radius-pill: 999px;
+      --radius-card: 18px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: #0f172a; color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0b0e14; color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
     #canvas-wrap { position: fixed; inset: 0; }
     canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 
+    /* Shared Glass Surface */
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    /* Top Bar */
     .topbar {
-      position: fixed; top: 14px; left: 14px; right: 14px; z-index: 20;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      position: fixed; top: 18px; left: 20px; right: 20px; z-index: 20;
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
       pointer-events: none;
     }
-    .brand, .mode-switch {
-      pointer-events: auto;
-      background: var(--bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-      border: 1px solid var(--border); border-radius: 12px; padding: 8px 14px;
-      display: flex; align-items: center; gap: 8px;
-    }
-    .brand h1 { font-size: 14px; font-weight: 600; letter-spacing: 0.2px; }
-    .brand .tag { font-size: 11px; color: var(--accent); background: rgba(56, 189, 248, 0.14); padding: 2px 7px; border-radius: 999px; }
 
-    .btn {
-      background: rgba(255, 255, 255, 0.08); color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 6px 11px; font-size: 12px; cursor: pointer; transition: 0.15s;
+    /* Brand Pill */
+    .brand {
+      justify-self: start; pointer-events: auto;
+      display: inline-flex; align-items: center; gap: 11px;
+      padding: 8px 16px 8px 12px; border-radius: var(--radius-pill);
+    }
+    .brand-mark {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: linear-gradient(135deg, rgba(230, 200, 138, 0.28), rgba(230, 200, 138, 0.06));
+      border: 1px solid rgba(230, 200, 138, 0.42);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--gold); flex-shrink: 0;
+    }
+    .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+    .brand-title { font-size: 13.5px; font-weight: 600; letter-spacing: 0.4px; color: var(--text); }
+    .brand-sub { font-size: 9.5px; letter-spacing: 1.4px; color: var(--muted); text-transform: uppercase; margin-top: 2px; }
+
+    /* Center Segmented Mode Switch */
+    .mode-switch {
+      justify-self: center; pointer-events: auto;
+      display: inline-flex; align-items: center; padding: 4px; border-radius: var(--radius-pill); gap: 3px;
+    }
+    .seg-btn {
+      appearance: none; border: none; background: transparent; color: var(--muted);
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 8px 16px; border-radius: var(--radius-pill);
+      font-size: 12.5px; font-weight: 500; letter-spacing: 0.2px;
+      cursor: pointer; transition: all 0.24s var(--ease); white-space: nowrap;
+    }
+    .seg-btn svg { width: 15px; height: 15px; opacity: 0.85; }
+    .seg-btn:hover { color: var(--text); }
+    .seg-btn.active {
+      background: rgba(255, 255, 255, 0.94); color: #0e1116;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.24);
+      font-weight: 600;
+    }
+    .seg-btn.active svg { opacity: 1; }
+
+    /* Top-Right Action Icons */
+    .actions {
+      justify-self: end; pointer-events: auto;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .icon-btn {
+      width: 40px; height: 40px; border-radius: 50%;
+      color: var(--text); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: all 0.2s var(--ease);
+    }
+    .icon-btn:hover { background: var(--glass-strong); border-color: var(--border-strong); transform: translateY(-1px); }
+    .icon-btn.active { background: rgba(255, 255, 255, 0.92); color: #0e1116; border-color: transparent; }
+    .icon-btn svg { width: 17px; height: 17px; }
+
+    /* Popover Cards (Lighting & Help) */
+    .popover {
+      position: fixed; top: 70px; right: 20px; z-index: 25; width: 288px;
+      border-radius: var(--radius-card); padding: 18px;
+      display: flex; flex-direction: column; gap: 16px;
+      opacity: 0; transform: translateY(-8px) scale(0.98);
+      pointer-events: none; transition: all 0.24s var(--ease);
+    }
+    .popover.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+    .pop-header {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; font-weight: 600; letter-spacing: 0.6px; color: var(--text);
+    }
+    .pop-close {
+      background: none; border: none; color: var(--muted); cursor: pointer;
+      width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s, color 0.15s;
+    }
+    .pop-close:hover { background: rgba(255,255,255,0.1); color: var(--text); }
+
+    .time-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .chip-btn {
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--muted); border-radius: 10px; padding: 7px 6px;
+      font-size: 11.5px; font-weight: 500; cursor: pointer; transition: all 0.18s var(--ease);
+    }
+    .chip-btn:hover { background: rgba(255, 255, 255, 0.12); color: var(--text); }
+    .chip-btn.active { background: var(--gold-soft); border-color: rgba(230, 200, 138, 0.5); color: var(--gold); }
+
+    .control-row { display: flex; flex-direction: column; gap: 8px; }
+    .control-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+    .control-head strong { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+    /* Custom Hairline Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 4px;
+      background: rgba(255, 255, 255, 0.16); border-radius: 999px; outline: none; cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 15px; height: 15px; border-radius: 50%;
+      background: #ffffff; border: 2px solid rgba(14, 17, 22, 0.25);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); transition: transform 0.15s;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.14); }
+    input[type="range"]::-moz-range-thumb {
+      width: 15px; height: 15px; border-radius: 50%; background: #ffffff; border: none;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Toggle Switch */
+    .switch-row { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--text); }
+    .switch {
+      position: relative; width: 40px; height: 22px; background: rgba(255,255,255,0.16);
+      border-radius: 999px; cursor: pointer; transition: background 0.2s; border: none; padding: 0;
+    }
+    .switch::after {
+      content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
+      border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      transition: transform 0.22s var(--ease);
+    }
+    .switch.on { background: var(--gold); }
+    .switch.on::after { transform: translateX(18px); }
+
+    /* Help List */
+    .help-group { display: flex; flex-direction: column; gap: 7px; }
+    .help-label { font-size: 10.5px; letter-spacing: 0.8px; color: var(--gold); text-transform: uppercase; font-weight: 600; }
+    .help-item { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+    .kbd {
+      font-size: 11px; color: var(--text); background: rgba(255,255,255,0.09);
+      border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 2px 7px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* Bottom Floating Dock */
+    .dock-wrap {
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 20;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      max-width: calc(100vw - 32px); pointer-events: none;
+    }
+    .dock {
+      pointer-events: auto;
+      display: flex; align-items: center; gap: 4px; padding: 5px;
+      border-radius: var(--radius-pill);
+      overflow-x: auto; max-width: 100%; scrollbar-width: none;
+      transition: all 0.28s var(--ease);
+    }
+    .dock::-webkit-scrollbar { display: none; }
+    .dock.hidden-dock { opacity: 0; transform: translateY(18px); pointer-events: none; }
+
+    .spot-btn {
+      appearance: none; border: none; background: transparent; color: rgba(255, 255, 255, 0.76);
+      padding: 8px 15px; border-radius: var(--radius-pill);
+      font-size: 12.5px; font-weight: 500; letter-spacing: 0.2px;
+      cursor: pointer; white-space: nowrap; transition: all 0.2s var(--ease);
+    }
+    .spot-btn:hover { background: var(--glass-hover); color: #fff; }
+    .spot-btn.active {
+      background: var(--gold-soft); color: var(--gold);
+      box-shadow: inset 0 0 0 1px rgba(230, 200, 138, 0.42);
+      font-weight: 600;
+    }
+
+    /* Minimal Toast for Walk Mode */
+    .toast {
+      position: fixed; top: 76px; left: 50%; transform: translateX(-50%) translateY(-8px); z-index: 22;
+      padding: 8px 16px; border-radius: var(--radius-pill);
+      font-size: 12px; color: var(--text); letter-spacing: 0.2px;
+      opacity: 0; pointer-events: none; transition: all 0.3s var(--ease);
       white-space: nowrap;
     }
-    .btn:hover { background: rgba(255, 255, 255, 0.16); }
-    .btn.active { background: var(--accent); color: #0b1220; border-color: var(--accent); font-weight: 600; }
-    .btn.walk.active { background: var(--accent-2); color: #052e16; border-color: var(--accent-2); }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    .panel {
-      position: fixed; top: 68px; left: 14px; z-index: 20; width: 272px; max-height: calc(100vh - 96px);
-      overflow-y: auto; background: var(--bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-      border: 1px solid var(--border); border-radius: 14px; padding: 12px;
-      display: flex; flex-direction: column; gap: 12px;
-      transition: transform 0.2s ease;
-    }
-    .panel.collapsed { transform: translateX(-296px); }
-    .section-title { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    .grid-1 { display: flex; flex-direction: column; gap: 6px; }
-
-    .slider-row { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
-    .slider-head { display: flex; justify-content: space-between; color: var(--muted); }
-    .slider-head strong { color: var(--text); font-weight: 500; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-
-    .stats {
-      font-size: 11px; color: var(--muted); line-height: 1.6;
-      background: rgba(0, 0, 0, 0.24); border-radius: 8px; padding: 8px 10px;
-    }
-    .stats b { color: var(--text); font-weight: 500; }
-    .stats .ok { color: #4ade80; }
-    .stats .warn { color: #fbbf24; }
-
-    .toggle-panel-btn {
-      position: fixed; bottom: 16px; left: 14px; z-index: 25;
-      background: var(--bg); backdrop-filter: blur(10px); border: 1px solid var(--border);
-      color: var(--text); border-radius: 10px; padding: 7px 12px; font-size: 12px; cursor: pointer;
+    /* Subtle Center Reticle in Walk Mode */
+    #crosshair {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 6px; height: 6px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.18);
+      pointer-events: none; z-index: 15; display: none;
     }
 
-    .hint {
-      position: fixed; bottom: 16px; right: 14px; z-index: 20;
-      background: var(--bg); backdrop-filter: blur(10px); border: 1px solid var(--border);
-      border-radius: 10px; padding: 7px 12px; font-size: 11px; color: var(--muted);
-      max-width: 460px;
-    }
-    .hint b { color: var(--text); }
-
-    /* Mobile / Touch D-pad (visible in walk mode) */
+    /* Refined Glass Touch D-Pad */
     #dpad {
-      position: fixed; bottom: 60px; right: 18px; z-index: 24;
+      position: fixed; bottom: 84px; right: 20px; z-index: 22;
       display: none; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 44px);
       gap: 6px; user-select: none; -webkit-user-select: none;
     }
     #dpad.show { display: grid; }
     .pad-btn {
-      background: var(--bg); backdrop-filter: blur(8px); border: 1px solid var(--border);
-      color: var(--text); border-radius: 10px; font-size: 16px; cursor: pointer;
-      display: flex; align-items: center; justify-content: center; touch-action: none;
+      border-radius: 50%; color: var(--text); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      touch-action: none; transition: transform 0.12s, background 0.12s;
     }
-    .pad-btn:active { background: var(--accent-2); color: #052e16; }
+    .pad-btn svg { width: 16px; height: 16px; }
+    .pad-btn:active { background: rgba(255, 255, 255, 0.9); color: #0e1116; transform: scale(0.93); }
 
+    /* Minimal Architectural Splash Screen */
     #overlay {
-      position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
-      background: radial-gradient(circle at center, rgba(15, 23, 42, 0.84), rgba(2, 6, 23, 0.94));
-      padding: 20px;
+      position: fixed; inset: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(ellipse at 50% 42%, #172030 0%, #0b0e14 74%);
+      transition: opacity 0.55s var(--ease), visibility 0.55s;
+      padding: 24px;
     }
-    #overlay.hidden { display: none; }
-    .card {
-      width: 100%; max-width: 440px; background: rgba(15, 23, 42, 0.92);
-      border: 1px solid var(--border); border-radius: 16px; padding: 24px; text-align: center;
+    #overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .splash {
+      width: 100%; max-width: 360px; text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 14px;
     }
-    .card h2 { font-size: 18px; margin-bottom: 8px; }
-    .card p { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 16px; }
-    .progress-bar { width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
-    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.2s; }
-    .drop-zone {
-      border: 1.5px dashed rgba(56, 189, 248, 0.5); border-radius: 12px; padding: 18px;
-      background: rgba(56, 189, 248, 0.06); cursor: pointer; transition: 0.15s;
+    .splash-emblem {
+      width: 52px; height: 52px; border-radius: 50%;
+      background: linear-gradient(145deg, rgba(230, 200, 138, 0.22), rgba(230, 200, 138, 0.04));
+      border: 1px solid rgba(230, 200, 138, 0.4);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--gold); margin-bottom: 4px;
     }
-    .drop-zone:hover, .drop-zone.dragover { background: rgba(56, 189, 248, 0.14); border-color: var(--accent); }
-    .drop-zone input { display: none; }
+    .splash h2 { font-size: 19px; font-weight: 600; letter-spacing: 1px; color: var(--text); }
+    .splash-sub { font-size: 11px; letter-spacing: 2.2px; color: var(--muted); text-transform: uppercase; margin-top: -8px; }
+    .progress-track {
+      width: 220px; height: 2px; background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px; overflow: hidden; margin-top: 8px;
+    }
+    .progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, rgba(230, 200, 138, 0.5), var(--gold));
+      transition: width 0.25s var(--ease);
+    }
+    .splash-status { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 18px; }
 
-    #crosshair {
-      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.75);
-      pointer-events: none; z-index: 15; display: none;
+    @media (max-width: 820px) {
+      .topbar { top: 12px; left: 12px; right: 12px; grid-template-columns: auto 1fr auto; }
+      .brand-sub { display: none; }
+      .brand { padding: 6px 12px 6px 8px; }
+      .brand-title { font-size: 12.5px; }
+      .seg-btn { padding: 7px 12px; font-size: 12px; }
+      .icon-btn { width: 36px; height: 36px; }
+      .popover { right: 12px; top: 60px; width: calc(100vw - 24px); max-width: 300px; }
+      .dock-wrap { bottom: 14px; }
+      .spot-btn { padding: 7px 12px; font-size: 12px; }
+      #dpad { bottom: 72px; right: 14px; }
     }
-
-    @media (max-width: 720px) {
-      .panel { width: 244px; top: 62px; }
-      .brand .tag { display: none; }
-      .hint { display: none; }
+    @media (max-width: 560px) {
+      .brand-text { display: none; }
+      .brand { padding: 5px; }
     }
   </style>
   <script type="importmap">
@@ -140,94 +300,154 @@
   <div id="canvas-wrap"></div>
   <div id="crosshair"></div>
 
-  <div class="topbar">
-    <div class="brand">
-      <h1>建华实验学校 3D 校园</h1>
-      <span class="tag" id="model-badge">加载中...</span>
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="brand glass">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 6.5C2 5.4 2.9 4.5 4 4.5h5a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2.5H4a2 2 0 0 1-2-2v-8.5z"/>
+          <path d="M22 6.5c0-1.1-.9-2-2-2h-5a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2.5H20a2 2 0 0 0 2-2v-8.5z"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-title">北京市丰台区建华学校</span>
+        <span class="brand-sub">Jianhua School · 3D Campus</span>
+      </div>
     </div>
-    <div class="mode-switch">
-      <button class="btn active" id="btn-orbit">无人机自由飞</button>
-      <button class="btn walk" id="btn-walk">校园散步 (1.65m)</button>
-      <label class="btn" style="cursor:pointer;">
-        加载本地 GLB
-        <input type="file" id="file-top" accept=".glb,.gltf" style="display:none" />
-      </label>
+
+    <nav class="mode-switch glass" aria-label="浏览模式">
+      <button class="seg-btn active" id="btn-orbit" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a13.5 13.5 0 0 0 0 18M12 3a13.5 13.5 0 0 1 0 18"/>
+        </svg>
+        无人机俯瞰
+      </button>
+      <button class="seg-btn" id="btn-walk" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="5" r="2"/><path d="M10 22v-6l-2-3 2-4 3 1 2 3 3 1M14 14l1 8"/>
+        </svg>
+        步行漫游
+      </button>
+    </nav>
+
+    <div class="actions">
+      <button class="icon-btn glass" id="btn-env" type="button" title="日照与环境" aria-label="日照与环境">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+        </svg>
+      </button>
+      <button class="icon-btn glass" id="btn-help" type="button" title="操作说明" aria-label="操作说明">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2.2-2.5 3.8"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor"/>
+        </svg>
+      </button>
+      <button class="icon-btn glass" id="btn-fullscreen" type="button" title="全屏浏览" aria-label="全屏浏览">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Environment Popover -->
+  <section class="popover glass" id="pop-env" aria-label="日照与环境设置">
+    <div class="pop-header">
+      <span>日照与大气环境</span>
+      <button class="pop-close" data-close="pop-env" type="button" aria-label="关闭">✕</button>
+    </div>
+    <div class="time-presets">
+      <button class="chip-btn" data-hour="8.5" type="button">清晨 08:30</button>
+      <button class="chip-btn active" data-hour="15.5" type="button">午后 15:30</button>
+      <button class="chip-btn" data-hour="17.5" type="button">黄昏 17:30</button>
+    </div>
+    <div class="control-row">
+      <div class="control-head"><span>太阳时刻</span><strong id="sun-val">15:30</strong></div>
+      <input type="range" id="sun-slider" min="7" max="18" step="0.25" value="15.5" />
+    </div>
+    <div class="control-row">
+      <div class="control-head"><span>画面曝光</span><strong id="exp-val">1.08</strong></div>
+      <input type="range" id="exp-slider" min="0.6" max="1.6" step="0.04" value="1.08" />
+    </div>
+    <div class="switch-row">
+      <span>远景薄雾</span>
+      <button class="switch on" id="fog-switch" type="button" role="switch" aria-checked="true"></button>
+    </div>
+  </section>
+
+  <!-- Help Popover -->
+  <section class="popover glass" id="pop-help" aria-label="操作说明">
+    <div class="pop-header">
+      <span>操作指南</span>
+      <button class="pop-close" data-close="pop-help" type="button" aria-label="关闭">✕</button>
+    </div>
+    <div class="help-group">
+      <div class="help-label">无人机俯瞰</div>
+      <div class="help-item"><span>旋转视角</span><span class="kbd">左键拖动</span></div>
+      <div class="help-item"><span>平移视野</span><span class="kbd">右键拖动</span></div>
+      <div class="help-item"><span>缩放拉近</span><span class="kbd">滚轮 / 双指</span></div>
+      <div class="help-item"><span>自由飞行 / 升降</span><span class="kbd">WASD · Q/E</span></div>
+    </div>
+    <div class="help-group">
+      <div class="help-label">步行漫游 (1.65m)</div>
+      <div class="help-item"><span>环顾四周</span><span class="kbd">拖动画面</span></div>
+      <div class="help-item"><span>校园行走</span><span class="kbd">WASD / 方向键</span></div>
+      <div class="help-item"><span>加速慢跑</span><span class="kbd">按住 Shift</span></div>
+    </div>
+  </section>
+
+  <!-- Auto-fading Toast -->
+  <div class="toast glass" id="toast"></div>
+
+  <!-- Bottom Floating Viewpoint Dock -->
+  <div class="dock-wrap">
+    <div class="dock glass" id="dock-orbit" aria-label="俯瞰机位">
+      <button class="spot-btn active" data-cam="cam1" type="button">西南全景</button>
+      <button class="spot-btn" data-cam="cam2" type="button">校园鸟瞰</button>
+      <button class="spot-btn" data-cam="cam3" type="button">操场校训</button>
+      <button class="spot-btn" data-cam="cam4" type="button">北院公园</button>
+      <button class="spot-btn" data-cam="cam5" type="button">东院草坪</button>
+      <button class="spot-btn" data-cam="cam6" type="button">东侧街区</button>
+    </div>
+    <div class="dock glass hidden-dock" id="dock-walk" aria-label="步行起点" style="display:none;">
+      <button class="spot-btn active" data-walk="west_gate" type="button">西校门外</button>
+      <button class="spot-btn" data-walk="playground" type="button">操场跑道</button>
+      <button class="spot-btn" data-walk="east_lawn" type="button">东院草坪</button>
+      <button class="spot-btn" data-walk="park" type="button">绿源公园</button>
+      <button class="spot-btn" data-walk="east_nb" type="button">东墙小区</button>
     </div>
   </div>
 
-  <aside class="panel" id="panel">
-    <div>
-      <div class="section-title">第一人称散步起点 (1.65m 人眼高度)</div>
-      <div class="grid-1">
-        <button class="btn walk" data-walk="west_gate">🚶 西校门外 · 进校漫步</button>
-        <button class="btn walk" data-walk="playground">🚶 操场跑道 · 望校训墙</button>
-        <button class="btn walk" data-walk="east_lawn">🚶 东院草坪 · I ♥ JHFS 雕塑</button>
-        <button class="btn walk" data-walk="park">🚶 绿源公园 · 林荫望教学楼</button>
-        <button class="btn walk" data-walk="east_nb">🚶 东墙外小区 · 庭院步行</button>
-      </div>
-    </div>
-
-    <div>
-      <div class="section-title">6 个标准验收机位 (一键瞬移)</div>
-      <div class="grid-2">
-        <button class="btn" data-cam="cam1">Cam 1 西南航拍</button>
-        <button class="btn" data-cam="cam2">Cam 2 500m全景</button>
-        <button class="btn" data-cam="cam3">Cam 3 操场校训</button>
-        <button class="btn" data-cam="cam4">Cam 4 北院公园</button>
-        <button class="btn" data-cam="cam5">Cam 5 东院草坪</button>
-        <button class="btn" data-cam="cam6">Cam 6 东墙小区</button>
-      </div>
-    </div>
-
-    <div>
-      <div class="section-title">光照与大气环境</div>
-      <div class="grid-1">
-        <div class="slider-row">
-          <div class="slider-head"><span>太阳时间</span><strong id="sun-val">15:30</strong></div>
-          <input type="range" id="sun-slider" min="7" max="18" step="0.25" value="15.5" />
-        </div>
-        <div class="slider-row">
-          <div class="slider-head"><span>画面曝光</span><strong id="exp-val">1.08</strong></div>
-          <input type="range" id="exp-slider" min="0.5" max="1.8" step="0.05" value="1.08" />
-        </div>
-        <div class="slider-row">
-          <div class="slider-head"><span>远景薄雾</span><strong id="fog-val">开启</strong></div>
-          <input type="range" id="fog-slider" min="0" max="1" step="1" value="1" />
-        </div>
-      </div>
-    </div>
-
-    <div>
-      <div class="section-title">GLB 模型实时体检</div>
-      <div class="stats" id="stats-box">等待加载模型...</div>
-    </div>
-  </aside>
-
-  <button class="toggle-panel-btn" id="toggle-panel">收起面板</button>
-
+  <!-- Touch D-Pad (Walk Mode) -->
   <div id="dpad" aria-label="触屏移动方向键">
     <div></div>
-    <button class="pad-btn" data-key="KeyW">▲</button>
+    <button class="pad-btn glass" data-key="KeyW" type="button" aria-label="前进">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg>
+    </button>
     <div></div>
-    <button class="pad-btn" data-key="KeyA">◀</button>
-    <button class="pad-btn" data-key="KeyS">▼</button>
-    <button class="pad-btn" data-key="KeyD">▶</button>
+    <button class="pad-btn glass" data-key="KeyA" type="button" aria-label="左移">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <button class="pad-btn glass" data-key="KeyS" type="button" aria-label="后退">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <button class="pad-btn glass" data-key="KeyD" type="button" aria-label="右移">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+    </button>
   </div>
 
-  <div class="hint" id="hint-bar">
-    <b>无人机模式：</b>左键旋转 · 右键平移 · 滚轮缩放 · <b>WASD</b> 飞行 &nbsp;|&nbsp; <b>散步模式：</b>WASD/方向键行走 · Shift 慢跑 · 拖动画面环顾
-  </div>
-
+  <!-- Architectural Loading Splash -->
   <div id="overlay">
-    <div class="card">
-      <h2 id="ov-title">正在加载建华校园 3D 模型...</h2>
-      <p id="ov-desc">加载完成后即可 360° 自由飞行或在校园里步行漫游。</p>
-      <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
-      <label class="drop-zone" id="drop-zone">
-        <div style="font-size:13px;font-weight:600;margin-bottom:4px;">或直接拖入本地 .glb 文件预览</div>
-        <div style="font-size:11px;color:var(--muted);">支持 Draco 压缩的 Jianhua_Campus_GIS_Master_v4_*.glb</div>
-        <input type="file" id="file-drop" accept=".glb,.gltf" />
-      </label>
+    <div class="splash">
+      <div class="splash-emblem" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 6.5C2 5.4 2.9 4.5 4 4.5h5a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2.5H4a2 2 0 0 1-2-2v-8.5z"/>
+          <path d="M22 6.5c0-1.1-.9-2-2-2h-5a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2.5H20a2 2 0 0 0 2-2v-8.5z"/>
+        </svg>
+      </div>
+      <h2>北京市丰台区建华学校</h2>
+      <div class="splash-sub">1:1 Real-Scale 3D Campus</div>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      <div class="splash-status" id="ov-status">正在载入实景校园...</div>
     </div>
   </div>
 
@@ -272,7 +492,7 @@
     const defaultFog = new THREE.FogExp2(0xd5e2f0, 0.00050);
     scene.fog = defaultFog;
 
-    // Sky/environment IBL for crisp glass & metallic reflections without heavy transmission lag
+    // Sky/environment IBL for crisp glass & metallic reflections
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environmentIntensity = 0.55;
@@ -307,10 +527,17 @@
     scene.add(sunLight);
     scene.add(sunLight.target);
 
+    const sunSlider = document.getElementById('sun-slider');
+    const sunVal = document.getElementById('sun-val');
+    const timePresetBtns = document.querySelectorAll('[data-hour]');
+
     function updateSun(hour) {
       const hh = Math.floor(hour);
       const mm = Math.round((hour - hh) * 60);
-      document.getElementById('sun-val').textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+      sunVal.textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+      sunSlider.value = String(hour);
+      timePresetBtns.forEach((b) => b.classList.toggle('active', Math.abs(parseFloat(b.dataset.hour) - hour) < 0.05));
+
       const t = (hour - 6) / 12;
       const elev = Math.sin(t * Math.PI) * 58 + 8;
       const azim = (t - 0.5) * 165 + 180;
@@ -335,111 +562,79 @@
     const gltfLoader = new GLTFLoader();
     gltfLoader.setDRACOLoader(dracoLoader);
 
-    let currentRoot = null;
     const overlay = document.getElementById('overlay');
     const progressFill = document.getElementById('progress-fill');
-    const statsBox = document.getElementById('stats-box');
-    const badge = document.getElementById('model-badge');
+    const ovStatus = document.getElementById('ov-status');
 
-    function optimizeAndAnalyzeModel(root, label) {
-      let meshes = 0, tris = 0;
-      const mats = new Set();
-      const texMats = new Set();
-      let whiteFlat = 0;
-
+    function optimizeModel(root) {
+      const seen = new Set();
       root.traverse((obj) => {
-        if (obj.isMesh) {
-          meshes++;
-          obj.castShadow = true;
-          obj.receiveShadow = true;
-          const geom = obj.geometry;
-          if (geom) {
-            tris += geom.index ? geom.index.count / 3 : geom.attributes.position.count / 3;
+        if (!obj.isMesh) return;
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+        const mlist = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mlist) {
+          if (!m || seen.has(m)) continue;
+          seen.add(m);
+          if (m.name && m.name.startsWith('Mat_Foliage_')) {
+            m.transparent = false;
+            m.alphaTest = 0.45;
+            m.depthWrite = true;
+            m.side = THREE.DoubleSide;
+            m.needsUpdate = true;
           }
-          const mlist = Array.isArray(obj.material) ? obj.material : [obj.material];
-          for (const m of mlist) {
-            if (!m || mats.has(m)) continue;
-            mats.add(m);
-
-            // Runtime fix 1: force foliage to crisp alphaTest MASK (fixes BLEND depth sorting & solid leaf shadows)
-            if (m.name && m.name.startsWith('Mat_Foliage_')) {
-              m.transparent = false;
-              m.alphaTest = 0.45;
-              m.depthWrite = true;
-              m.side = THREE.DoubleSide;
-              m.needsUpdate = true;
+          if ('transmission' in m && m.transmission > 0) {
+            m.transmission = 0;
+            m.envMapIntensity = 1.35;
+            if (m.name && (m.name.includes('ClearCurtain') || m.name.includes('Balcony'))) {
+              m.transparent = true;
+              m.opacity = 0.58;
             }
-
-            // Runtime fix 2: disable expensive physical transmission pass on glass/water for smooth FPS + sky reflection
-            if ('transmission' in m && m.transmission > 0) {
-              m.transmission = 0;
-              m.envMapIntensity = 1.35;
-              if (m.name && (m.name.includes('ClearCurtain') || m.name.includes('Balcony'))) {
-                m.transparent = true;
-                m.opacity = 0.58;
-              }
-              m.needsUpdate = true;
-            }
-
-            if (m.map) {
-              texMats.add(m);
-            } else if (m.color && m.color.r > 0.98 && m.color.g > 0.98 && m.color.b > 0.98) {
-              whiteFlat++;
-            }
+            m.needsUpdate = true;
           }
         }
       });
-
-      const texOk = texMats.size >= 20;
-      badge.textContent = label;
-      statsBox.innerHTML =
-        `网格数：<b>${meshes.toLocaleString()}</b> &nbsp;|&nbsp; 三角面：<b>${Math.round(tris).toLocaleString()}</b><br/>` +
-        `材质总数：<b>${mats.size}</b> &nbsp;|&nbsp; 带贴图材质：<b class="${texOk ? 'ok' : 'warn'}">${texMats.size}</b><br/>` +
-        `纯白无贴图材质：<b class="${whiteFlat === 0 ? 'ok' : 'warn'}">${whiteFlat}</b>`;
     }
 
-    function mountGltf(gltf, label) {
-      if (currentRoot) scene.remove(currentRoot);
-      currentRoot = gltf.scene;
-      scene.add(currentRoot);
-      optimizeAndAnalyzeModel(currentRoot, label);
-      overlay.classList.add('hidden');
-    }
-
-    function loadModelUrl(url, label = '在线校园模型') {
-      overlay.classList.remove('hidden');
-      document.getElementById('ov-title').textContent = '正在加载建华校园 3D 模型...';
-      document.getElementById('ov-desc').textContent = `数据源：${url}`;
-      progressFill.style.width = '5%';
-
+    function loadCampusModel(url) {
+      progressFill.style.width = '6%';
       gltfLoader.load(
         url,
         (gltf) => {
           progressFill.style.width = '100%';
-          mountGltf(gltf, label);
+          ovStatus.textContent = '准备就绪';
+          optimizeModel(gltf.scene);
+          scene.add(gltf.scene);
+          setTimeout(() => overlay.classList.add('hidden'), 220);
         },
         (xhr) => {
           if (xhr.total > 0) {
             const pct = Math.min(99, Math.round((xhr.loaded / xhr.total) * 100));
             progressFill.style.width = pct + '%';
-            document.getElementById('ov-title').textContent = `加载中 ${pct}%`;
+            ovStatus.textContent = `正在载入实景校园 · ${pct}%`;
           }
         },
         () => {
           progressFill.style.width = '0%';
-          document.getElementById('ov-title').textContent = '未检测到默认在线模型';
-          document.getElementById('ov-desc').textContent = '你可以把本地 .glb 拖进下方虚线框先预览。';
-          badge.textContent = '等待模型';
+          ovStatus.textContent = '模型加载失败，请刷新页面重试';
         }
       );
     }
 
-    function loadLocalFile(file) {
-      if (!file) return;
-      const url = URL.createObjectURL(file);
-      loadModelUrl(url, file.name.replace(/\.glb$/i, ''));
+    // Smooth camera transition for aerial presets
+    let flyAnim = null;
+    function flyTo(pos, target, duration = 0.72) {
+      flyAnim = {
+        startPos: camera.position.clone(),
+        endPos: pos.clone(),
+        startTarget: controls.target.clone(),
+        endTarget: target.clone(),
+        elapsed: 0,
+        duration,
+      };
     }
 
+    // Mode & Dock State
     let mode = 'orbit';
     let yaw = 0, pitch = 0;
     let isDraggingWalk = false;
@@ -448,34 +643,57 @@
 
     const btnOrbit = document.getElementById('btn-orbit');
     const btnWalk = document.getElementById('btn-walk');
+    const dockOrbit = document.getElementById('dock-orbit');
+    const dockWalk = document.getElementById('dock-walk');
     const crosshair = document.getElementById('crosshair');
     const dpad = document.getElementById('dpad');
+    const toast = document.getElementById('toast');
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
+    }
 
     function setMode(nextMode) {
       mode = nextMode;
+      flyAnim = null;
       btnOrbit.classList.toggle('active', mode === 'orbit');
       btnWalk.classList.toggle('active', mode === 'walk');
       controls.enabled = (mode === 'orbit');
       crosshair.style.display = (mode === 'walk') ? 'block' : 'none';
       dpad.classList.toggle('show', mode === 'walk');
+
       if (mode === 'walk') {
+        dockOrbit.style.display = 'none';
+        dockOrbit.classList.add('hidden-dock');
+        dockWalk.style.display = 'flex';
+        requestAnimationFrame(() => dockWalk.classList.remove('hidden-dock'));
         camera.position.y = 1.65;
         const euler = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
         yaw = euler.y;
-        pitch = Math.max(-1.2, Math.min(1.2, euler.x));
+        pitch = Math.max(-1.15, Math.min(1.15, euler.x));
+        showToast('拖动画面环顾四周 · WASD 或方向键漫步 · Shift 慢跑');
       } else {
+        dockWalk.style.display = 'none';
+        dockWalk.classList.add('hidden-dock');
+        dockOrbit.style.display = 'flex';
+        requestAnimationFrame(() => dockOrbit.classList.remove('hidden-dock'));
         const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
         controls.target.copy(camera.position).addScaledVector(dir, 30);
         controls.update();
       }
     }
 
-    btnOrbit.addEventListener('click', () => setMode('orbit'));
+    btnOrbit.addEventListener('click', () => { if (mode !== 'orbit') setMode('orbit'); });
     btnWalk.addEventListener('click', () => {
       if (mode !== 'walk') {
         const p = WALK_PRESETS.west_gate;
         camera.position.copy(p.pos);
         camera.lookAt(p.look);
+        document.querySelectorAll('[data-walk]').forEach((b) => b.classList.toggle('active', b.dataset.walk === 'west_gate'));
         setMode('walk');
       }
     });
@@ -483,23 +701,78 @@
     document.querySelectorAll('[data-cam]').forEach((el) => {
       el.addEventListener('click', () => {
         const preset = CAM_PRESETS[el.dataset.cam];
-        setMode('orbit');
-        camera.position.copy(preset.pos);
-        controls.target.copy(preset.target);
-        controls.update();
+        document.querySelectorAll('[data-cam]').forEach((b) => b.classList.toggle('active', b === el));
+        if (mode !== 'orbit') setMode('orbit');
+        flyTo(preset.pos, preset.target);
       });
     });
 
     document.querySelectorAll('[data-walk]').forEach((el) => {
       el.addEventListener('click', () => {
         const preset = WALK_PRESETS[el.dataset.walk];
+        document.querySelectorAll('[data-walk]').forEach((b) => b.classList.toggle('active', b === el));
         camera.position.copy(preset.pos);
         camera.lookAt(preset.look);
         setMode('walk');
       });
     });
 
-    // Touch D-pad bindings
+    // Popovers (Env & Help)
+    const popEnv = document.getElementById('pop-env');
+    const popHelp = document.getElementById('pop-help');
+    const btnEnv = document.getElementById('btn-env');
+    const btnHelp = document.getElementById('btn-help');
+
+    function closeAllPopovers() {
+      popEnv.classList.remove('open');
+      popHelp.classList.remove('open');
+      btnEnv.classList.remove('active');
+      btnHelp.classList.remove('active');
+    }
+
+    btnEnv.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !popEnv.classList.contains('open');
+      closeAllPopovers();
+      if (willOpen) { popEnv.classList.add('open'); btnEnv.classList.add('active'); }
+    });
+    btnHelp.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !popHelp.classList.contains('open');
+      closeAllPopovers();
+      if (willOpen) { popHelp.classList.add('open'); btnHelp.classList.add('active'); }
+    });
+    document.querySelectorAll('[data-close]').forEach((btn) => btn.addEventListener('click', closeAllPopovers));
+    document.addEventListener('pointerdown', (e) => {
+      if (!e.target.closest('.popover') && !e.target.closest('.actions')) closeAllPopovers();
+    });
+
+    // Fullscreen toggle
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    });
+
+    // Environment controls
+    timePresetBtns.forEach((btn) => btn.addEventListener('click', () => updateSun(parseFloat(btn.dataset.hour))));
+    sunSlider.addEventListener('input', (e) => updateSun(parseFloat(e.target.value)));
+    document.getElementById('exp-slider').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      renderer.toneMappingExposure = v;
+      document.getElementById('exp-val').textContent = v.toFixed(2);
+    });
+    const fogSwitch = document.getElementById('fog-switch');
+    fogSwitch.addEventListener('click', () => {
+      const on = !fogSwitch.classList.contains('on');
+      fogSwitch.classList.toggle('on', on);
+      fogSwitch.setAttribute('aria-checked', String(on));
+      scene.fog = on ? defaultFog : null;
+    });
+
+    // Touch D-pad
     document.querySelectorAll('.pad-btn').forEach((btn) => {
       const code = btn.dataset.key;
       const down = (e) => { e.preventDefault(); keys[code] = true; };
@@ -511,6 +784,7 @@
     });
 
     renderer.domElement.addEventListener('pointerdown', (e) => {
+      flyAnim = null;
       if (mode === 'walk') {
         isDraggingWalk = true;
         lastX = e.clientX;
@@ -530,43 +804,11 @@
       }
     });
 
-    window.addEventListener('keydown', (e) => { keys[e.code] = true; });
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (e.code === 'Escape') closeAllPopovers();
+    });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
-
-    document.getElementById('sun-slider').addEventListener('input', (e) => updateSun(parseFloat(e.target.value)));
-    document.getElementById('exp-slider').addEventListener('input', (e) => {
-      const v = parseFloat(e.target.value);
-      renderer.toneMappingExposure = v;
-      document.getElementById('exp-val').textContent = v.toFixed(2);
-    });
-    document.getElementById('fog-slider').addEventListener('input', (e) => {
-      const on = e.target.value === '1';
-      scene.fog = on ? defaultFog : null;
-      document.getElementById('fog-val').textContent = on ? '开启' : '关闭';
-    });
-
-    const panel = document.getElementById('panel');
-    const toggleBtn = document.getElementById('toggle-panel');
-    toggleBtn.addEventListener('click', () => {
-      panel.classList.toggle('collapsed');
-      toggleBtn.textContent = panel.classList.contains('collapsed') ? '展开控制面板' : '收起面板';
-    });
-
-    const dropZone = document.getElementById('drop-zone');
-    ['dragenter', 'dragover'].forEach((ev) => window.addEventListener(ev, (e) => {
-      e.preventDefault();
-      dropZone.classList.add('dragover');
-    }));
-    ['dragleave', 'drop'].forEach((ev) => window.addEventListener(ev, (e) => {
-      e.preventDefault();
-      dropZone.classList.remove('dragover');
-    }));
-    window.addEventListener('drop', (e) => {
-      const f = e.dataTransfer?.files?.[0];
-      if (f && /\.(glb|gltf)$/i.test(f.name)) loadLocalFile(f);
-    });
-    document.getElementById('file-drop').addEventListener('change', (e) => loadLocalFile(e.target.files[0]));
-    document.getElementById('file-top').addEventListener('change', (e) => loadLocalFile(e.target.files[0]));
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -592,6 +834,14 @@
         if (keys['KeyA'] || keys['ArrowLeft'])  camera.position.addScaledVector(right, -speed * dt);
         camera.position.y = 1.65;
       } else {
+        if (flyAnim) {
+          flyAnim.elapsed += dt;
+          const u = Math.min(1, flyAnim.elapsed / flyAnim.duration);
+          const ease = 1 - Math.pow(1 - u, 3);
+          camera.position.lerpVectors(flyAnim.startPos, flyAnim.endPos, ease);
+          controls.target.lerpVectors(flyAnim.startTarget, flyAnim.endTarget, ease);
+          if (u >= 1) flyAnim = null;
+        }
         const flySpeed = (keys['ShiftLeft'] || keys['ShiftRight']) ? 90.0 : 35.0;
         camera.getWorldDirection(fwd);
         right.crossVectors(fwd, camera.up).normalize();
@@ -603,6 +853,7 @@
         if (keys['KeyE']) move.y += flySpeed * dt;
         if (keys['KeyQ']) move.y -= flySpeed * dt;
         if (move.lengthSq() > 0) {
+          flyAnim = null;
           camera.position.add(move);
           controls.target.add(move);
         }
@@ -614,8 +865,7 @@
     animate();
 
     const params = new URLSearchParams(window.location.search);
-    const modelUrl = params.get('model') || './jianhua_campus.glb';
-    loadModelUrl(modelUrl, params.get('model') ? '自定义模型' : '建华校园 GIS Master');
+    loadCampusModel(params.get('model') || './jianhua_campus.glb');
   </script>
 </body>
 </html>
